@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프로젝트 좀보이드 리젠 달력 가이드</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pz: {
+                            bg: '#f9f8f3',          /* 크림 파치먼트 배경 */
+                            cardBg: '#ffffff',      /* 카드 흰색 배경 */
+                            subtleBg: '#f2f0e6',    /* 연한 베이지/크림 액센트 */
+                            darkGreen: '#1e3a2b',   /* 메인 딥 포레스트 그린 */
+                            accentGreen: '#3b6e52', /* 포인트 그린 */
+                            lightGreen: '#e2e8e0',  /* 태그/배지 세이지 그린 */
+                            border: '#dcd7c9',      /* 경계선 컬러 */
+                            textDark: '#2c3531',    /* 텍스트 메인 */
+                            textMuted: '#6b7280'    /* 서브 텍스트 */
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f9f8f3;
+            color: #2c3531;
+            font-family: 'Noto Sans KR', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 md:p-6 lg:p-10 flex flex-col items-center">
+
+    <div class="w-full max-w-4xl space-y-4">
+        
+        <!-- Document Header (코리아서버 도감 스타일) -->
+        <header class="bg-pz-darkGreen text-white rounded-xl p-5 shadow-sm border border-pz-darkGreen relative overflow-hidden">
+            <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-pz-accentGreen/50 pb-3 gap-2">
+                <div>
+                    <div class="text-[11px] font-mono tracking-wider text-pz-lightGreen/80 uppercase">
+                        PROJECT ZOMBOID • KS1_SERVER_GUIDE
+                    </div>
+                    <h1 class="text-xl md:text-2xl font-black tracking-tight mt-0.5 text-white">
+                        코리아서버 아이템 리젠 달력
+                    </h1>
+                </div>
+                <div class="text-xs font-mono text-pz-lightGreen bg-pz-accentGreen/40 px-2.5 py-1 rounded border border-pz-accentGreen/60 self-start md:self-auto">
+                    매일 아침 7시 리젠 · 윤년 자동 계산
+                </div>
+            </div>
+            
+            <div class="mt-3 flex flex-wrap items-center justify-between text-xs text-pz-lightGreen/90 font-mono gap-2">
+                <span>기준 시작일: <strong id="header-base-date" class="text-white">1993년 7월 9일</strong></span>
+                <span class="text-pz-lightGreen">리젠 주기 설정 (윤년 적용) · 매일 아침 7시 리젠</span>
+            </div>
+        </header>
+
+        <!-- Date & Interval Controller Card -->
+        <section class="bg-pz-cardBg rounded-xl p-4 md:p-5 border border-pz-border space-y-4 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- 1. Base Date Input -->
+                <div class="space-y-1.5">
+                    <label for="base-date-input" class="text-xs font-bold text-pz-darkGreen flex items-center gap-1.5">
+                        <i data-lucide="flag" class="w-4 h-4 text-pz-accentGreen"></i>
+                        리젠 기준일 설정
+                    </label>
+                    <input type="date" id="base-date-input" value="1993-07-09"
+                        class="w-full bg-pz-subtleBg border border-pz-border rounded-lg px-3 py-2 text-pz-textDark font-mono font-bold text-sm focus:outline-none focus:border-pz-darkGreen focus:ring-1 focus:ring-pz-darkGreen">
+                </div>
+
+                <!-- 2. Current Game Date Input -->
+                <div class="space-y-1.5">
+                    <label for="current-date-input" class="text-xs font-bold text-pz-darkGreen flex items-center gap-1.5">
+                        <i data-lucide="calendar" class="w-4 h-4 text-pz-accentGreen"></i>
+                        현재 게임 내 날짜 선택
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="date" id="current-date-input" value="1994-06-01"
+                            class="w-full bg-pz-subtleBg border border-pz-border rounded-lg px-3 py-2 text-pz-textDark font-mono font-bold text-sm focus:outline-none focus:border-pz-darkGreen focus:ring-1 focus:ring-pz-darkGreen">
+                    </div>
+                </div>
+
+                <!-- 3. Interval Days Setting Input -->
+                <div class="space-y-1.5">
+                    <label for="interval-days-input" class="text-xs font-bold text-pz-darkGreen flex items-center gap-1.5">
+                        <i data-lucide="clock" class="w-4 h-4 text-pz-accentGreen"></i>
+                        리젠 주기 설정 (일)
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="interval-days-input" value="4" min="1" max="365"
+                            class="w-full bg-pz-subtleBg border border-pz-border rounded-lg px-3 py-2 text-pz-textDark font-mono font-bold text-sm focus:outline-none focus:border-pz-darkGreen focus:ring-1 focus:ring-pz-darkGreen">
+                        <span class="text-xs font-bold text-pz-darkGreen font-mono shrink-0">일 간격</span>
+                    </div>
+                </div>
+
+            </div>
+            <div class="pt-2 border-t border-pz-border/60 flex items-center justify-between text-xs">
+                <span class="text-pz-textMuted">선택된 현재 날짜:</span>
+                <span id="selected-day-badge" class="px-3 py-1 bg-pz-lightGreen text-pz-darkGreen rounded-lg font-bold font-mono border border-pz-border">
+                    1994년 6월 1일 (수)
+                </span>
+            </div>
+        </section>
+
+        <!-- Main Section: Yearly Respawn Timeline (12 Months) -->
+        <section class="bg-pz-cardBg rounded-xl border border-pz-border p-4 md:p-5 space-y-4 shadow-sm">
+            
+            <!-- Table Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pz-border pb-3">
+                <div>
+                    <h2 class="text-base font-bold text-pz-darkGreen flex items-center gap-2">
+                        <i data-lucide="calendar-days" class="w-4.5 h-4.5 text-pz-accentGreen"></i>
+                        <span id="yearly-title">1994년 리젠 일정표</span>
+                    </h2>
+                    <p class="text-xs text-pz-textMuted mt-0.5">선택한 연도의 1월~12월 리젠 날짜입니다. 날짜를 클릭하면 현재 날짜로 선택됩니다.</p>
+                </div>
+                <div class="flex items-center gap-1.5 self-start sm:self-auto">
+                    <button type="button" id="prev-year-btn" class="px-2.5 py-1.5 text-xs font-bold bg-pz-subtleBg hover:bg-pz-lightGreen text-pz-darkGreen border border-pz-border rounded-lg transition flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> 이전 년도
+                    </button>
+                    <button type="button" id="next-year-btn" class="px-2.5 py-1.5 text-xs font-bold bg-pz-subtleBg hover:bg-pz-lightGreen text-pz-darkGreen border border-pz-border rounded-lg transition flex items-center gap-1 cursor-pointer">
+                        다음 년도 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Yearly Schedule Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-sans border-collapse">
+                    <thead>
+                        <tr class="bg-pz-lightGreen/70 text-pz-darkGreen border-y border-pz-border font-bold">
+                            <th class="py-2.5 px-4 w-32 sm:w-40">연 / 월</th>
+                            <th class="py-2.5 px-4">리젠 날짜 (일)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="yearly-table-body" class="divide-y divide-pz-border text-pz-textDark">
+                        <!-- Injected dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Information Footer Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Card 1: Server Rules -->
+            <div class="bg-pz-subtleBg rounded-xl p-4 border border-pz-border space-y-2">
+                <div class="flex items-center gap-2 text-xs font-bold text-pz-darkGreen border-b border-pz-border pb-1.5">
+                    <span class="px-1.5 py-0.5 bg-pz-darkGreen text-white rounded text-[10px]">01</span>
+                    서버 리젠 공식 안내
+                </div>
+                <ul class="text-xs text-pz-textMuted space-y-1 list-disc list-inside leading-relaxed">
+                    <li><strong class="text-pz-textDark">기준일:</strong> 1993년 7월 9일을 기준으로 일정이 계산됩니다.</li>
+                    <li><strong class="text-pz-textDark">윤년 처리:</strong> 1996년 등 실제 달력의 윤년을 자동 적용합니다.</li>
+                    <li><strong class="text-pz-textDark">리젠 시각:</strong> 지정된 날짜 아침 07:00 시점에 아이템이 리젠됩니다.</li>
+                </ul>
+            </div>
+
+            <!-- Card 2: Farming Tips -->
+            <div class="bg-pz-lightGreen/40 rounded-xl p-4 border border-pz-border space-y-2">
+                <div class="flex items-center gap-2 text-xs font-bold text-pz-darkGreen border-b border-pz-border pb-1.5">
+                    <span class="px-1.5 py-0.5 bg-pz-darkGreen text-white rounded text-[10px]">02</span>
+                    파밍 팁 & 클릭 기능
+                </div>
+                <div class="text-xs text-pz-darkGreen space-y-1 leading-relaxed">
+                    <p>• 표의 날짜를 클릭하면 해당 날짜로 현재 선택일이 자동 이동합니다.</p>
+                    <p>• 파밍 지역 내 플레이어 주둔 시 리젠이 지연될 수 있으니 전날 이탈을 권장합니다.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <footer class="pt-3 border-t border-pz-border text-center text-[11px] text-pz-textMuted font-mono">
+            PROJECT ZOMBOID ITEM RESPAWN CALCULATOR • REAL CALENDAR LEAP YEAR INTEGRATED
+        </footer>
+
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+        // DOM Elements
+        const baseDateInput = document.getElementById('base-date-input');
+        const headerBaseDate = document.getElementById('header-base-date');
+        const currentDateInput = document.getElementById('current-date-input');
+        const intervalDaysInput = document.getElementById('interval-days-input');
+        const selectedDayBadge = document.getElementById('selected-day-badge');
+        const yearlyTableBody = document.getElementById('yearly-table-body');
+        const yearlyTitle = document.getElementById('yearly-title');
+        const prevYearBtn = document.getElementById('prev-year-btn');
+        const nextYearBtn = document.getElementById('next-year-btn');
+        function formatDateKorean(year, month, date) {
+            return `${year}년 ${month}월 ${date}일`;
+        }
+
+        // Helper: Convert YYYY-MM-DD string to Date object safely
+        function parseDateString(dateStr) {
+            const parts = dateStr.split('-').map(Number);
+            return { year: parts[0], month: parts[1], day: parts[2] };
+        }
+
+        // Main Calculation & Render Function
+        function updateCalculator() {
+            const baseVal = baseDateInput.value;
+            const dateVal = currentDateInput.value;
+            if (!baseVal || !dateVal) return;
+
+            const baseParsed = parseDateString(baseVal);
+            const baseUTC = Date.UTC(baseParsed.year, baseParsed.month - 1, baseParsed.day);
+            headerBaseDate.textContent = formatDateKorean(baseParsed.year, baseParsed.month, baseParsed.day);
+
+            const selected = parseDateString(dateVal);
+            const selectedUTC = Date.UTC(selected.year, selected.month - 1, selected.day);
+
+            // Get user interval
+            let interval = parseInt(intervalDaysInput.value, 10);
+            if (isNaN(interval) || interval < 1) interval = 4;
+
+            // Selected Day Badge
+            const selectedObj = new Date(selected.year, selected.month - 1, selected.day);
+            const dayOfWeekStr = DAY_NAMES[selectedObj.getDay()];
+            selectedDayBadge.textContent = `${formatDateKorean(selected.year, selected.month, selected.day)} (${dayOfWeekStr})`;
+
+            // Render 1-Year (1월 ~ 12월) Table for the Selected Year
+            renderYearlyTable(selected.year, baseUTC, selectedUTC, interval);
+        }
+
+        // Render 12-Month Table (Jan ~ Dec of selectedYear)
+        function renderYearlyTable(targetYear, baseUTC, selectedUTC, interval) {
+            yearlyTitle.textContent = `${targetYear}년 리젠 일정표 (1월 ~ 12월)`;
+            yearlyTableBody.innerHTML = '';
+
+            const msPerDay = 1000 * 60 * 60 * 24;
+
+            for (let targetMonth = 1; targetMonth <= 12; targetMonth++) {
+                const firstOfMonthUTC = Date.UTC(targetYear, targetMonth - 1, 1);
+                const lastDay = new Date(targetYear, targetMonth, 0).getDate();
+                const lastOfMonthUTC = Date.UTC(targetYear, targetMonth - 1, lastDay);
+
+                const diffDaysFromBaseToMonthStart = Math.floor((firstOfMonthUTC - baseUTC) / msPerDay);
+                let startIndex = Math.floor(diffDaysFromBaseToMonthStart / interval);
+                if (startIndex < 0) startIndex = 0;
+
+                const monthDays = [];
+                let currIdx = startIndex;
+
+                while (true) {
+                    const targetUTC = baseUTC + (currIdx * interval * msPerDay);
+                    if (targetUTC > lastOfMonthUTC) break;
+
+                    if (targetUTC >= baseUTC && targetUTC >= firstOfMonthUTC && targetUTC <= lastOfMonthUTC) {
+                        const d = new Date(targetUTC);
+                        monthDays.push({
+                            day: d.getUTCDate(),
+                            utc: targetUTC
+                        });
+                    }
+                    currIdx++;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-pz-subtleBg/50 transition';
+
+                const tdMonth = document.createElement('td');
+                tdMonth.className = 'py-3 px-4 font-bold text-pz-darkGreen align-top whitespace-nowrap';
+                tdMonth.textContent = `${targetYear}년 ${targetMonth}월`;
+
+                const tdDays = document.createElement('td');
+                tdDays.className = 'py-2.5 px-4';
+
+                if (monthDays.length === 0) {
+                    tdDays.innerHTML = `<span class="text-pz-textMuted font-mono">일정 없음</span>`;
+                } else {
+                    const container = document.createElement('div');
+                    container.className = 'flex flex-wrap items-center gap-1.5 font-mono';
+
+                    monthDays.forEach((item, idx) => {
+                        const isSelected = item.utc === selectedUTC;
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = item.day;
+                        btn.className = isSelected
+                            ? 'px-2 py-0.5 rounded bg-pz-darkGreen text-white font-bold shadow-sm transition'
+                            : 'px-2 py-0.5 rounded bg-pz-subtleBg hover:bg-pz-lightGreen text-pz-darkGreen border border-pz-border font-medium transition cursor-pointer';
+
+                        btn.onclick = () => {
+                            const formatted = `${targetYear}-${String(targetMonth).padStart(2, '0')}-${String(item.day).padStart(2, '0')}`;
+                            currentDateInput.value = formatted;
+                            updateCalculator();
+                        };
+
+                        container.appendChild(btn);
+
+                        if (idx < monthDays.length - 1) {
+                            const comma = document.createElement('span');
+                            comma.className = 'text-pz-textMuted text-xs';
+                            comma.textContent = ',';
+                            container.appendChild(comma);
+                        }
+                    });
+
+                    tdDays.appendChild(container);
+                }
+
+                tr.appendChild(tdMonth);
+                tr.appendChild(tdDays);
+                yearlyTableBody.appendChild(tr);
+            }
+        }
+
+        // Event Listeners
+        prevYearBtn.addEventListener('click', () => {
+            const selected = parseDateString(currentDateInput.value);
+            const newYear = Math.max(1900, selected.year - 1);
+            const maxDay = new Date(newYear, selected.month, 0).getDate();
+            const newDay = Math.min(selected.day, maxDay);
+            currentDateInput.value = `${newYear}-${String(selected.month).padStart(2, '0')}-${String(newDay).padStart(2, '0')}`;
+            updateCalculator();
+        });
+
+        nextYearBtn.addEventListener('click', () => {
+            const selected = parseDateString(currentDateInput.value);
+            const newYear = selected.year + 1;
+            const maxDay = new Date(newYear, selected.month, 0).getDate();
+            const newDay = Math.min(selected.day, maxDay);
+            currentDateInput.value = `${newYear}-${String(selected.month).padStart(2, '0')}-${String(newDay).padStart(2, '0')}`;
+            updateCalculator();
+        });
+
+        baseDateInput.addEventListener('change', () => {
+            updateCalculator();
+        });
+
+        currentDateInput.addEventListener('change', () => {
+            updateCalculator();
+        });
+
+        intervalDaysInput.addEventListener('input', () => {
+            updateCalculator();
+        });
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateCalculator();
+        });
+    </script>
+</body>
+</html>
